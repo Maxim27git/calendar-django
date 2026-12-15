@@ -1,0 +1,158 @@
+{% extends "core/base.html" %}
+{% block title %}Календарь{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Календарь и привычки</h1>
+  <nav class="day-switch" aria-label="Выбор дня">
+    <a class="btn btn--ghost" href="{{ prev_day_url }}" aria-label="Предыдущий день">←</a>
+    <span class="day-switch__label">{{ selected|date:"l, j E Y" }}</span>
+    <a class="btn btn--ghost" href="{{ next_day_url }}" aria-label="Следующий день">→</a>
+    {% if selected != today %}<a class="btn btn--ghost" href="{{ today_url }}">Сегодня</a>{% endif %}
+  </nav>
+</div>
+
+<div class="grid grid--calendar">
+  {# ===== CalendarTile ===== #}
+  <section class="tile tile--calendar" aria-labelledby="cal-title">
+    <div class="tile__head">
+      <a class="btn btn--ghost btn--sm" href="{{ prev_month_url }}" aria-label="Предыдущий месяц">‹</a>
+      <h2 id="cal-title" class="tile__title">{{ selected|date:"F Y" }}</h2>
+      <a class="btn btn--ghost btn--sm" href="{{ next_month_url }}" aria-label="Следующий месяц">›</a>
+    </div>
+    <table class="month">
+      <thead>
+        <tr>{% for num, wd in weekdays %}<th scope="col">{{ wd }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for week in weeks %}
+          <tr>
+            {% for cell in week %}
+              <td>
+                <a href="{{ cell.url }}"
+                   class="day{% if not cell.in_month %} day--out{% endif %}{% if cell.date == today %} day--today{% endif %}{% if cell.date == selected %} day--selected{% endif %}"
+                   {% if cell.date == selected %}aria-current="date"{% endif %}
+                   title="{{ cell.date|date:'j E' }}{% if cell.count %}: отметок — {{ cell.count }}{% endif %}">
+                  {{ cell.date.day }}
+                  {% if cell.count %}<span class="day__dot" aria-label="отметок: {{ cell.count }}">{{ cell.count }}</span>{% endif %}
+                </a>
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Зелёная метка под числом — сколько привычек отмечено в этот день.</p>
+  </section>
+
+  {# ===== HabitsTile ===== #}
+  <section class="tile tile--habits" aria-labelledby="habits-title">
+    <div class="tile__head">
+      <h2 id="habits-title" class="tile__title">Привычки на {{ selected|date:"j E" }}</h2>
+      {% if scheduled_count %}<span class="badge">{{ done_count }} / {{ scheduled_count }}</span>{% endif %}
+    </div>
+
+    {% if is_future %}
+      <p class="alert alert--info">Это будущий день: отмечать выполнение можно только сегодня или задним числом.</p>
+    {% endif %}
+
+    {% if habit_rows %}
+      <ul class="habit-list">
+        {% for row in habit_rows %}
+          <li class="habit{% if row.done %} habit--done{% endif %}{% if not row.scheduled %} habit--off{% endif %}" style="--habit: {{ row.habit.color }}">
+            <form method="post" action="{% url 'core:habit_toggle' row.habit.pk %}" class="habit__toggle">
+              {% csrf_token %}
+              <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+              <button type="submit" class="check" {% if is_future %}disabled{% endif %}
+                      aria-pressed="{{ row.done|yesno:'true,false' }}"
+                      aria-label="{% if row.done %}Снять отметку{% else %}Отметить{% endif %} «{{ row.habit.title }}» за {{ selected|date:'j E' }}">
+                {% if row.done %}✓{% endif %}
+              </button>
+            </form>
+
+            <div class="habit__body">
+              <div class="habit__title">{{ row.habit.title }}</div>
+              <div class="habit__meta muted small">
+                {{ row.habit.schedule_display }}
+                {% if not row.scheduled %}· не по расписанию в этот день{% endif %}
+                · серия: {{ row.streak }} · всего: {{ row.total }}
+              </div>
+              <ol class="history" aria-label="История за {{ history_days }} дней">
+                {% for h in row.history %}
+                  <li class="history__cell{% if h.done %} is-done{% endif %}{% if not h.scheduled %} is-off{% endif %}{% if h.date == selected %} is-selected{% endif %}"
+                      title="{{ h.date|date:'j E' }}: {% if h.done %}выполнено{% elif h.scheduled %}не отмечено{% else %}не по расписанию{% endif %}"></li>
+                {% endfor %}
+              </ol>
+            </div>
+
+            <form method="post" action="{% url 'core:habit_archive' row.habit.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+              <button type="submit" class="btn btn--ghost btn--sm" title="В архив">В архив</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="state state--empty">
+        <p>Привычек пока нет.</p>
+        <p class="muted">Добавьте первую в форме ниже — она сохранится после перезагрузки.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  {# ===== Новая привычка ===== #}
+  <section class="tile" aria-labelledby="new-habit-title">
+    <h2 id="new-habit-title" class="tile__title">Новая привычка</h2>
+    <form method="post" action="{% url 'core:habit_create' %}" class="form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+      {% with f=habit_form %}
+        <div class="form-row">
+          <div class="field field--grow{% if f.title.errors %} field--error{% endif %}">
+            <label for="{{ f.title.id_for_label }}">Название</label>
+            {{ f.title }}
+            {% for e in f.title.errors %}<p class="field__error">{{ e }}</p>{% endfor %}
+          </div>
+          <div class="field{% if f.color.errors %} field--error{% endif %}">
+            <label for="{{ f.color.id_for_label }}">Цвет</label>
+            {{ f.color }}
+            {% for e in f.color.errors %}<p class="field__error">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+        <fieldset class="field">
+          <legend>{{ f.schedule.label }}</legend>
+          <div class="weekday-picker">
+            {% for cb in f.schedule %}
+              <label class="checkbox checkbox--compact">{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>
+            {% endfor %}
+          </div>
+          {% for e in f.schedule.errors %}<p class="field__error">{{ e }}</p>{% endfor %}
+          <p class="field__help">{{ f.schedule.help_text }}</p>
+        </fieldset>
+      {% endwith %}
+      <button type="submit" class="btn btn--primary">Добавить</button>
+    </form>
+  </section>
+
+  {# ===== Архив ===== #}
+  {% if archived %}
+    <section class="tile" aria-labelledby="archive-title">
+      <h2 id="archive-title" class="tile__title">Архив</h2>
+      <ul class="archive-list">
+        {% for habit in archived %}
+          <li style="--habit: {{ habit.color }}">
+            <span class="archive-list__dot" aria-hidden="true"></span>
+            <span>{{ habit.title }}</span>
+            <form method="post" action="{% url 'core:habit_archive' habit.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+              <button type="submit" class="btn btn--ghost btn--sm">Восстановить</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -12,6 +12,8 @@
     <nav class="nav">
       {% url 'core:profile' as profile_url %}
       <a href="{{ profile_url }}" {% if request.path == profile_url %}aria-current="page"{% endif %}>Профиль</a>
+      {% url 'core:calendar' as calendar_url %}
+      <a href="{{ calendar_url }}" {% if request.path == calendar_url %}aria-current="page"{% endif %}>Календарь</a>
     </nav>
   </header>
 
