@@ -11,3 +11,7 @@ venv/
 # Данные
 db.sqlite3
 db.sqlite3-journal
+
+# IDE
+.idea/
+.vscode/

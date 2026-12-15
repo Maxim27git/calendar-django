@@ -9,7 +9,11 @@ class ProfileForm(forms.ModelForm):
     birth_date = forms.DateField(
         label="Дата рождения",
         input_formats=["%Y-%m-%d", "%d.%m.%Y"],
-        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        widget=forms.TextInput(attrs={
+            "placeholder": "дд.мм.гггг",
+            "autocomplete": "off",
+            "inputmode": "numeric",
+        }),
         error_messages={
             "required": "Укажите дату рождения.",
             "invalid": "Такой даты не существует. Проверьте день, месяц и год.",
