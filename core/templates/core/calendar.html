@@ -59,14 +59,14 @@
     {% if habit_rows %}
       <ul class="habit-list">
         {% for row in habit_rows %}
-          <li class="habit{% if row.done %} habit--done{% endif %}{% if not row.scheduled %} habit--off{% endif %}" style="--habit: {{ row.habit.color }}">
+          <li class="habit{% if row.done %} habit--done{% endif %}{% if not row.scheduled %} habit--off{% endif %}" style="--habit: {{ row.habit.color }}; --habit-contrast: {{ row.habit.contrast_color }}">
             <form method="post" action="{% url 'core:habit_toggle' row.habit.pk %}" class="habit__toggle">
               {% csrf_token %}
               <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
               <button type="submit" class="check" {% if is_future %}disabled{% endif %}
                       aria-pressed="{{ row.done|yesno:'true,false' }}"
                       aria-label="{% if row.done %}Снять отметку{% else %}Отметить{% endif %} «{{ row.habit.title }}» за {{ selected|date:'j E' }}">
-                {% if row.done %}✓{% endif %}
+                <span class="check__mark" aria-hidden="true">✓</span>
               </button>
             </form>
 

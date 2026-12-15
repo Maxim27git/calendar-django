@@ -57,6 +57,22 @@ class Habit(models.Model):
         return not self.schedule or day.weekday() in self.schedule
 
     @property
+    def contrast_color(self) -> str:
+        """Цвет текста/галочки поверх заливки цветом привычки: тёмный на светлых
+        цветах, белый на тёмных (по относительной яркости WCAG)."""
+        try:
+            r, g, b = (int(self.color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        except (ValueError, TypeError):
+            return "#ffffff"
+
+        def channel(c):
+            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+        luminance = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+        # Порог ~0.179 — точка, где контраст с белым и с чёрным одинаков
+        return "#1d2433" if luminance > 0.179 else "#ffffff"
+
+    @property
     def schedule_display(self) -> str:
         if not self.schedule:
             return "Каждый день"

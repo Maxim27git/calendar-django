@@ -179,3 +179,43 @@ def test_archive_and_restore(client, habit):
     habit.refresh_from_db()
     assert not habit.archived
     assert cal(client).context["habit_rows"][0]["done"] is True
+
+
+# --- видимость кнопки отметки ---
+
+def test_check_button_always_has_visible_mark(client, habit):
+    html = cal(client).content.decode()
+    assert 'class="check"' in html
+    assert 'aria-pressed="false"' in html
+    assert 'class="check__mark"' in html  # галочка есть и в неотмеченном состоянии
+    toggle(client, habit, TODAY)
+    assert 'aria-pressed="true"' in cal(client).content.decode()
+
+
+def test_habit_style_has_contrast_color(client):
+    Habit.objects.create(title="Светлая", color="#4df3ff")
+    html = cal(client).content.decode()
+    assert "--habit: #4df3ff; --habit-contrast: #1d2433" in html
+
+
+@pytest.mark.parametrize(
+    "color, expected",
+    [
+        ("#4df3ff", "#1d2433"),  # светло-голубой → тёмная галочка
+        ("#ffffff", "#1d2433"),
+        ("#f5a524", "#1d2433"),  # жёлто-оранжевый
+        ("#000000", "#ffffff"),
+        ("#4f7cff", "#1d2433"),  # контраст с тёмным 5.7:1, с белым 3.7:1
+        ("#3a63d8", "#ffffff"),
+        ("#8e4ec6", "#ffffff"),
+        ("broken", "#ffffff"),
+    ],
+)
+def test_contrast_color(color, expected):
+    assert Habit(title="x", color=color).contrast_color == expected
+
+
+def test_css_link_has_version_for_cache_busting(client):
+    html = cal(client).content.decode()
+    assert "/static/core/css/style.css?v=" in html
+    assert "style.css?v=0" not in html
