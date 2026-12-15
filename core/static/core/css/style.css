@@ -99,9 +99,88 @@ a { color: var(--primary); }
 .btn--primary { background: var(--primary); color: #fff; }
 .btn--primary:hover { background: var(--primary-dark); }
 
+/* ===== Общие мелочи ===== */
+.small { font-size: .85rem; }
+.badge { background: var(--bg); border-radius: 999px; padding: .15rem .6rem; font-size: .85rem; font-weight: 600; }
+.alert--info { background: #eef2ff; color: var(--primary-dark); }
+.btn--ghost { background: transparent; color: var(--text); border: 1px solid var(--border); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn--ghost:hover { background: var(--bg); }
+.btn--sm { padding: .25rem .6rem; font-size: .85rem; }
+.tile__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+.tile__head .tile__title { margin: 0; }
+
+/* ===== Календарь ===== */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.page-head .page-title { margin: 0; }
+.day-switch { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.day-switch__label { font-weight: 600; padding: 0 .4rem; }
+.day-switch__label::first-letter { text-transform: uppercase; }
+
+.grid--calendar { grid-template-columns: minmax(280px, 360px) 1fr; align-items: start; }
+.grid--calendar .tile--habits { grid-row: span 2; }
+.month { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.month th { font-size: .75rem; color: var(--muted); font-weight: 600; padding-bottom: .3rem; }
+.month td { padding: 2px; }
+.day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  aspect-ratio: 1; border-radius: 10px; text-decoration: none; color: var(--text); font-size: .9rem; line-height: 1;
+}
+.day:hover { background: var(--bg); }
+.day--out { color: #b4bac7; }
+.day--today { box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+.day--selected { background: var(--primary); color: #fff; }
+.day--selected:hover { background: var(--primary-dark); }
+/* Индикатор отметок: маленькая «таблетка» под числом, не перекрывает его */
+.day__dot {
+  min-width: 1rem; height: .9rem; padding: 0 4px; border-radius: 999px;
+  background: #22a06b; color: #fff; font-size: .6rem; line-height: .9rem; text-align: center; font-weight: 600;
+}
+.day--selected .day__dot { background: #fff; color: var(--primary-dark); }
+
+/* ===== Привычки ===== */
+.habit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.habit {
+  --habit: var(--primary);
+  display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; border: 1px solid var(--border);
+  border-left: 4px solid var(--habit); border-radius: 12px;
+}
+.habit--off { opacity: .65; }
+.habit__body { flex: 1; min-width: 0; }
+.habit__title { font-weight: 600; overflow-wrap: anywhere; }
+.habit--done .habit__title { text-decoration: line-through; text-decoration-color: var(--habit); }
+.check {
+  width: 2rem; height: 2rem; flex: none; border-radius: 50%; border: 2px solid var(--habit); background: #fff;
+  color: #fff; font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: transform .1s, background .15s;
+}
+.check:hover:not(:disabled) { transform: scale(1.08); }
+.check[aria-pressed="true"] { background: var(--habit); }
+.check:disabled { cursor: not-allowed; opacity: .5; }
+.history { list-style: none; display: flex; gap: 3px; padding: 0; margin: .45rem 0 0; flex-wrap: wrap; }
+.history__cell { width: 12px; height: 12px; border-radius: 3px; background: #e6e9f0; }
+.history__cell.is-off { background: transparent; border: 1px dashed #d5d9e2; }
+.history__cell.is-done { background: var(--habit); border: 0; }
+.history__cell.is-selected { outline: 2px solid var(--text); outline-offset: 1px; }
+
+.form-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+.field--grow { flex: 1; min-width: 200px; }
+.field input[type="color"] { width: 3rem; height: 2.4rem; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.weekday-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; max-width: 420px; }
+/* Дни недели — переключатели-таблетки; нативный чекбокс скрыт визуально, но доступен */
+.checkbox--compact { position: relative; justify-content: center; padding: .4rem 0; }
+.checkbox--compact input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.checkbox--compact:has(input:checked) { background: var(--primary); border-color: var(--primary); color: #fff; }
+.checkbox--compact:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.archive-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.archive-list li { display: flex; align-items: center; gap: .5rem; }
+.archive-list li span:nth-child(2) { flex: 1; color: var(--muted); }
+.archive-list__dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--habit); }
+
 /* ===== Узкий экран ===== */
 @media (max-width: 720px) {
   .container { padding: 1rem; }
-  .grid--profile { grid-template-columns: 1fr; }
+  .grid--profile, .grid--calendar { grid-template-columns: 1fr; }
+  .grid--calendar .tile--habits { grid-row: auto; }
+  .page-head { flex-direction: column; align-items: flex-start; }
   .topbar { padding: .6rem 1rem; }
 }
