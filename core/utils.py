@@ -4,8 +4,9 @@
 """
 from __future__ import annotations
 
+import calendar as _calendar
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -79,3 +80,58 @@ def validate_birth_date(value: date, today: date | None = None) -> None:
             f"Возраст не может превышать {MAX_AGE} лет. Проверьте год рождения.",
             code="too_old",
         )
+
+
+# ---------------------------------------------------------------------------
+# Календарь
+# ---------------------------------------------------------------------------
+def today() -> date:
+    """Текущая дата в часовом поясе проекта."""
+    return timezone.localdate()
+
+
+def parse_date_param(value: str | None, default: date | None = None) -> date | None:
+    """Разбирает ``YYYY-MM-DD`` из query/POST. Пусто или мусор → ``default``."""
+    if not value:
+        return default
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return default
+
+
+def shift_month(d: date, delta: int) -> date:
+    """Сдвиг на ``delta`` месяцев с сохранением дня, насколько это возможно
+    (31.01 + 1 месяц → 28/29.02)."""
+    month_index = d.year * 12 + (d.month - 1) + delta
+    year, month = divmod(month_index, 12)
+    month += 1
+    last_day = _calendar.monthrange(year, month)[1]
+    return date(year, month, min(d.day, last_day))
+
+
+def month_grid(year: int, month: int) -> list[list[date]]:
+    """Недели месяца (Пн–Вс), включая хвосты соседних месяцев."""
+    return _calendar.Calendar(firstweekday=0).monthdatescalendar(year, month)
+
+
+def current_streak(done_dates: set[date], schedule: list[int], end: date) -> int:
+    """Серия подряд выполненных дней по расписанию, заканчивающаяся ``end``.
+
+    Дни вне расписания пропускаются. Если ``end`` ещё не отмечен, серия
+    считается с предыдущего запланированного дня — день ещё не закончился.
+    """
+    if not done_dates:
+        return 0
+    earliest = min(done_dates)
+    streak = 0
+    day = end
+    while day >= earliest:
+        scheduled = not schedule or day.weekday() in schedule
+        if scheduled:
+            if day in done_dates:
+                streak += 1
+            elif day != end:
+                break
+        day -= timedelta(days=1)
+    return streak
