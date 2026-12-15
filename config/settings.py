@@ -11,6 +11,7 @@ env = environ.Env(
     ALLOWED_HOSTS=(list, ["127.0.0.1", "localhost", "testserver"]),
     TIME_ZONE=(str, "Europe/Moscow"),
     NEWS_API_KEY=(str, ""),
+    SQLITE_PATH=(str, ""),
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
@@ -60,7 +61,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": env("SQLITE_PATH") or BASE_DIR / "db.sqlite3",
     }
 }
 
