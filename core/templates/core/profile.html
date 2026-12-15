@@ -1,0 +1,72 @@
+{% extends "core/base.html" %}
+{% block title %}Профиль{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Профиль</h1>
+
+<div class="grid grid--profile">
+  <section class="tile tile--summary" aria-labelledby="summary-title">
+    <h2 id="summary-title" class="tile__title">Обо мне</h2>
+    {% if profile.birth_date %}
+      <p class="summary__name">{{ profile.name|default:"Без имени" }}</p>
+      <dl class="stats">
+        <div class="stat">
+          <dt>Возраст</dt>
+          <dd>{{ profile.age }}</dd>
+        </div>
+        <div class="stat">
+          <dt>Знак зодиака</dt>
+          <dd><span class="zodiac-symbol" aria-hidden="true">{{ profile.zodiac.symbol }}</span> {{ profile.zodiac.name }}</dd>
+        </div>
+      </dl>
+      <p class="muted">Дата рождения: {{ profile.birth_date|date:"j E Y" }}</p>
+      {% if profile.interest_labels %}
+        <ul class="chips">
+          {% for label in profile.interest_labels %}<li class="chip">{{ label }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Интересы не выбраны — новости будут без персонализации.</p>
+      {% endif %}
+    {% else %}
+      <div class="state state--empty">
+        <p>Профиль пока не заполнен.</p>
+        <p class="muted">Укажите дату рождения — посчитаем возраст и знак зодиака.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="tile" aria-labelledby="form-title">
+    <h2 id="form-title" class="tile__title">Редактировать</h2>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert--error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="field{% if form.name.errors %} field--error{% endif %}">
+        <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        {{ form.name }}
+        {% for e in form.name.errors %}<p class="field__error">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div class="field{% if form.birth_date.errors %} field--error{% endif %}">
+        <label for="{{ form.birth_date.id_for_label }}">{{ form.birth_date.label }}</label>
+        {{ form.birth_date }}
+        {% for e in form.birth_date.errors %}<p class="field__error">{{ e }}</p>{% endfor %}
+      </div>
+
+      <fieldset class="field">
+        <legend>{{ form.interests.label }}</legend>
+        <div class="checkbox-grid">
+          {% for cb in form.interests %}
+            <label class="checkbox">{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>
+          {% endfor %}
+        </div>
+        <p class="field__help">{{ form.interests.help_text }}</p>
+      </fieldset>
+
+      <button type="submit" class="btn btn--primary">Сохранить</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
