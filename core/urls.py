@@ -13,4 +13,7 @@ urlpatterns = [
     path("calendar/habits/new/", views.habit_create, name="habit_create"),
     path("calendar/habits/<int:pk>/toggle/", views.habit_toggle, name="habit_toggle"),
     path("calendar/habits/<int:pk>/archive/", views.habit_archive, name="habit_archive"),
+    path("fun/", views.fun_view, name="fun"),
+    path("fun/tarot/draw/", views.tarot_draw, name="tarot_draw"),
+    path("fun/dice/roll/", views.dice_roll, name="dice_roll"),
 ]

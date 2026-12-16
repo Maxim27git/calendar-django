@@ -1,0 +1,123 @@
+{% extends "core/base.html" %}
+{% block title %}Развлечения{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Развлечения</h1>
+  <nav class="day-switch" aria-label="Выбор дня">
+    <a class="btn btn--ghost" href="{{ prev_day_url }}" aria-label="Предыдущий день">←</a>
+    <span class="day-switch__label">{{ selected|date:"l, j E Y" }}</span>
+    <a class="btn btn--ghost" href="{{ next_day_url }}" aria-label="Следующий день">→</a>
+    {% if selected != today %}<a class="btn btn--ghost" href="{{ today_url }}">Сегодня</a>{% endif %}
+  </nav>
+</div>
+
+<div class="grid grid--fun">
+  {# ===== HoroscopeTile ===== #}
+  <section class="tile tile--fun" id="horoscope" aria-labelledby="horoscope-title">
+    <div class="tile__head">
+      <h2 id="horoscope-title" class="tile__title">Гороскоп</h2>
+      {% include "core/_fun_badge.html" %}
+    </div>
+    {% if zodiac %}
+      <p class="fun-sign"><span class="zodiac-symbol" aria-hidden="true">{{ zodiac.symbol }}</span> {{ zodiac.name }} · {{ selected|date:"j E" }}</p>
+      <p class="fun-text">{{ horoscope }}</p>
+    {% else %}
+      <div class="state state--empty">
+        <p>Знак зодиака неизвестен.</p>
+        <p class="muted"><a href="{% url 'core:profile' %}">Укажите дату рождения в профиле</a> — и здесь появится гороскоп.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  {# ===== AffirmationTile (установка дня) ===== #}
+  <section class="tile tile--fun" id="affirmation" aria-labelledby="affirmation-title">
+    <div class="tile__head">
+      <h2 id="affirmation-title" class="tile__title">Установка дня</h2>
+      {% include "core/_fun_badge.html" %}
+    </div>
+    <blockquote class="affirmation">{{ affirmation }}</blockquote>
+  </section>
+
+  {# ===== TarotTile ===== #}
+  <section class="tile tile--fun" id="tarot" aria-labelledby="tarot-title">
+    <div class="tile__head">
+      <h2 id="tarot-title" class="tile__title">Карта дня</h2>
+      {% include "core/_fun_badge.html" %}
+    </div>
+    <div class="tarot">
+      <div class="tarot-card{% if tarot_card %} is-open{% endif %}{% if reveal == 'tarot' %} tarot-card--reveal{% endif %}">
+        <div class="tarot-card__face tarot-card__back" aria-hidden="true">✦</div>
+        {% if tarot_card %}
+          <div class="tarot-card__face tarot-card__front">
+            <span class="tarot-card__number">{{ tarot_card.number }}</span>
+            <span class="tarot-card__symbol" aria-hidden="true">{{ tarot_card.symbol }}</span>
+            <span class="tarot-card__name">{{ tarot_card.name }}</span>
+          </div>
+        {% endif %}
+      </div>
+      <div class="tarot__info" aria-live="polite">
+        {% if tarot_card %}
+          <p class="tarot__title">{{ tarot_card.name }}</p>
+          <p>{{ tarot_card.meaning }}</p>
+          <p class="muted small">Карта на {{ selected|date:"j E" }} уже выбрана и не изменится.</p>
+        {% elif is_future %}
+          <div class="state state--empty">
+            <p>Этот день ещё не наступил.</p>
+            <p class="muted">Карту можно вытянуть в сам день или задним числом.</p>
+          </div>
+        {% else %}
+          <p class="muted">Одна карта на день. Нажмите, чтобы вытянуть.</p>
+          <form method="post" action="{% url 'core:tarot_draw' %}">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+            <button type="submit" class="btn btn--primary">Вытянуть карту</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {# ===== DiceTile ===== #}
+  <section class="tile tile--fun" id="dice" aria-labelledby="dice-title">
+    <div class="tile__head">
+      <h2 id="dice-title" class="tile__title">Кубик</h2>
+      {% include "core/_fun_badge.html" %}
+    </div>
+    <div class="dice">
+      <div class="dice__face{% if reveal == 'dice' %} dice__face--rolling{% endif %}{% if not last_roll %} dice__face--empty{% endif %}"
+           {% if last_roll %}role="img" aria-label="Выпало {{ last_roll.value }}"{% else %}aria-hidden="true"{% endif %}>
+        {% if last_roll %}{{ last_roll.face }}{% else %}?{% endif %}
+      </div>
+      <div class="dice__info" aria-live="polite">
+        {% if last_roll %}
+          <p class="dice__value">Выпало: <strong>{{ last_roll.value }}</strong></p>
+        {% elif not is_future %}
+          <p class="muted">Бросьте кубик — результат появится здесь.</p>
+        {% endif %}
+        {% if is_future %}
+          <p class="muted">Бросать кубик за будущий день нельзя.</p>
+        {% else %}
+          <form method="post" action="{% url 'core:dice_roll' %}">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+            <button type="submit" class="btn btn--primary">{% if last_roll %}Бросить ещё{% else %}Бросить кубик{% endif %}</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <h3 class="subhead">История за {{ selected|date:"j E" }}{% if day_rolls_count %} · бросков: {{ day_rolls_count }}{% endif %}</h3>
+    {% if day_rolls %}
+      <ol class="dice-history">
+        {% for roll in day_rolls %}
+          <li title="{{ roll.created_at|date:'H:i:s' }}"><span aria-hidden="true">{{ roll.face }}</span> {{ roll.value }} <span class="muted small">{{ roll.created_at|time:"H:i" }}</span></li>
+        {% endfor %}
+      </ol>
+      {% if day_rolls_count > day_rolls|length %}<p class="muted small">Показаны последние {{ day_rolls|length }}.</p>{% endif %}
+    {% else %}
+      <div class="state state--empty"><p class="muted">В этот день бросков не было.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

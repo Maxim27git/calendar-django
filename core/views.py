@@ -1,7 +1,9 @@
+import secrets
 from collections import Counter, defaultdict
 from datetime import timedelta
 
 from django.contrib import messages
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -9,9 +11,11 @@ from django.views.decorators.http import require_POST
 from . import utils
 from .constants import WEEKDAYS
 from .forms import HABIT_COLORS, HabitForm, ProfileForm
-from .models import Habit, HabitLog, Profile
+from .fun_content import TAROT_DECK
+from .models import DiceRoll, Habit, HabitLog, Profile, TarotDraw
 
 HISTORY_DAYS = 14
+DICE_HISTORY_LIMIT = 10
 
 
 def profile(request):
@@ -107,14 +111,19 @@ def _calendar_context(selected, habit_form=None):
     }
 
 
-def calendar_view(request):
+def _selected_from_get(request):
+    """День из ``?date=``; пусто или ошибка → сегодня (с сообщением при ошибке)."""
     raw = request.GET.get("date")
     selected = utils.parse_date_param(raw, default=None)
     if selected is None:
         if raw:
             messages.error(request, "Некорректная дата в адресе — показан сегодняшний день.")
         selected = utils.today()
-    return render(request, "core/calendar.html", _calendar_context(selected))
+    return selected
+
+
+def calendar_view(request):
+    return render(request, "core/calendar.html", _calendar_context(_selected_from_get(request)))
 
 
 def _selected_from_post(request):
@@ -161,3 +170,106 @@ def habit_archive(request, pk):
     else:
         messages.success(request, f"«{habit.title}» восстановлена.")
     return redirect(calendar_url(_selected_from_post(request)))
+
+
+# ---------------------------------------------------------------------------
+# Развлечения: гороскоп, установка дня, Таро, кубик
+# ---------------------------------------------------------------------------
+# Правила повторного получения результата:
+# - гороскоп и установка детерминированы от даты (и знака) — всегда одинаковы;
+# - Таро: одна карта на дату, повторное «вытянуть» возвращает ту же карту;
+# - кубик: без ограничений, каждый бросок сохраняется в историю;
+# - для будущих дней карту и бросок получить нельзя — только посмотреть
+#   гороскоп и установку.
+
+REVEAL_SESSION_KEY = "fun_reveal"
+
+
+def _random_card_key() -> str:
+    return secrets.choice(TAROT_DECK)["key"]
+
+
+def _roll_die() -> int:
+    return secrets.randbelow(6) + 1
+
+
+def fun_url(day) -> str:
+    return f"{reverse('core:fun')}?date={day.isoformat()}"
+
+
+def fun_view(request):
+    selected = _selected_from_get(request)
+    today = utils.today()
+    profile_obj = Profile.get_solo()
+    zodiac = profile_obj.zodiac
+    tarot = TarotDraw.objects.filter(profile=profile_obj, date=selected).first()
+    day_rolls = DiceRoll.objects.filter(date=selected)
+    # Анимация переворота/броска — только сразу после действия, не при каждом открытии
+    reveal = request.session.pop(REVEAL_SESSION_KEY, None)
+
+    context = {
+        "selected": selected,
+        "today": today,
+        "is_future": selected > today,
+        "prev_day_url": fun_url(selected - timedelta(days=1)),
+        "next_day_url": fun_url(selected + timedelta(days=1)),
+        "today_url": fun_url(today),
+        "profile": profile_obj,
+        "zodiac": zodiac,
+        "horoscope": utils.horoscope_for(selected, zodiac.key) if zodiac else None,
+        "affirmation": utils.affirmation_for(selected),
+        "tarot": tarot,
+        "tarot_card": tarot.card_info if tarot else None,
+        "last_roll": day_rolls.first(),
+        "day_rolls": day_rolls[:DICE_HISTORY_LIMIT],
+        "day_rolls_count": day_rolls.count(),
+        "reveal": reveal,
+    }
+    return render(request, "core/fun.html", context)
+
+
+def _fun_action_day(request):
+    """День действия из POST. Возвращает (day, error_message)."""
+    day = utils.parse_date_param(request.POST.get("date"))
+    if day is None:
+        return None, "Не удалось определить день."
+    if day > utils.today():
+        return day, "Для будущего дня карту и бросок получить нельзя — дождитесь этого дня."
+    return day, None
+
+
+@require_POST
+def tarot_draw(request):
+    day, error = _fun_action_day(request)
+    if error:
+        messages.error(request, error)
+        return redirect(fun_url(day) if day else "core:fun")
+
+    profile_obj = Profile.get_solo()
+    try:
+        with transaction.atomic():
+            draw, created = TarotDraw.objects.get_or_create(
+                profile=profile_obj,
+                date=day,
+                defaults={"card": _random_card_key()},
+            )
+    except IntegrityError:  # параллельный запрос успел создать карту
+        draw, created = TarotDraw.objects.get(profile=profile_obj, date=day), False
+
+    if created:
+        request.session[REVEAL_SESSION_KEY] = "tarot"
+    else:
+        messages.info(request, "Карта на этот день уже вытянута — она не меняется.")
+    return redirect(fun_url(day) + "#tarot")
+
+
+@require_POST
+def dice_roll(request):
+    day, error = _fun_action_day(request)
+    if error:
+        messages.error(request, error)
+        return redirect(fun_url(day) if day else "core:fun")
+
+    DiceRoll.objects.create(date=day, value=_roll_die())
+    request.session[REVEAL_SESSION_KEY] = "dice"
+    return redirect(fun_url(day) + "#dice")
