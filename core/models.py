@@ -1,6 +1,7 @@
 from django.db import models
 
 from .constants import TOPIC_LABELS, WEEKDAYS
+from .fun_content import TAROT_BY_KEY
 from .utils import calculate_age, zodiac_sign
 
 
@@ -97,3 +98,52 @@ class HabitLog(models.Model):
 
     def __str__(self):
         return f"{self.habit} — {self.date:%d.%m.%Y}"
+
+
+class TarotDraw(models.Model):
+    """Вытянутая карта Таро. Одна карта на дату для пользователя (профиля)."""
+
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="tarot_draws")
+    date = models.DateField("Дата")
+    card = models.CharField("Карта", max_length=32)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Карта Таро"
+        verbose_name_plural = "Карты Таро"
+        ordering = ["-date"]
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "date"], name="unique_tarot_per_day"),
+        ]
+
+    def __str__(self):
+        return f"{self.date:%d.%m.%Y}: {self.card}"
+
+    @property
+    def card_info(self):
+        return TAROT_BY_KEY.get(self.card)
+
+
+class DiceRoll(models.Model):
+    """Бросок кубика. Ограничений нет — каждый бросок пишется в историю."""
+
+    date = models.DateField("День")
+    value = models.PositiveSmallIntegerField("Значение")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Бросок кубика"
+        verbose_name_plural = "Броски кубика"
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(value__gte=1, value__lte=6), name="dice_value_1_6"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.date:%d.%m.%Y}: {self.value}"
+
+    @property
+    def face(self) -> str:
+        return "⚀⚁⚂⚃⚄⚅"[self.value - 1]
