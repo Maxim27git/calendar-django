@@ -6,9 +6,10 @@ from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
 
-from . import utils
+from . import news, utils
 from .constants import WEEKDAYS
 from .forms import HABIT_COLORS, HabitForm, ProfileForm
 from .fun_content import TAROT_DECK
@@ -273,3 +274,33 @@ def dice_roll(request):
     DiceRoll.objects.create(date=day, value=_roll_die())
     request.session[REVEAL_SESSION_KEY] = "dice"
     return redirect(fun_url(day) + "#dice")
+
+
+# ---------------------------------------------------------------------------
+# Новости
+# ---------------------------------------------------------------------------
+
+def news_view(request):
+    """Оболочка страницы: skeleton сразу, лента подгружается fetch'ем из news_feed."""
+    profile_obj = Profile.get_solo()
+    return render(request, "core/news.html", {"profile": profile_obj})
+
+
+def news_feed(request):
+    """Лента новостей. Для fetch — HTML-фрагмент, при прямом открытии — целая страница
+    (работает без JavaScript)."""
+    profile_obj = Profile.get_solo()
+    result = news.get_news(profile_obj.interests)
+    ranked = news.rank_news(result.items, profile_obj)
+    context = {
+        "profile": profile_obj,
+        "result": result,
+        "ranked": ranked,
+        "matched_count": sum(1 for r in ranked if r.matched_topics),
+        "interest_score": news.INTEREST_SCORE,
+    }
+    is_fragment = request.headers.get("X-Requested-With") == "fetch"
+    template = "core/_news_feed.html" if is_fragment else "core/news_feed_page.html"
+    response = render(request, template, context)
+    patch_vary_headers(response, ["X-Requested-With"])
+    return response

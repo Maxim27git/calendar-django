@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Новости{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Новости для вас</h1>
+</div>
+
+<section class="tile tile--news" aria-labelledby="news-title" aria-busy="true" data-news-root data-src="{% url 'core:news_feed' %}">
+  <h2 id="news-title" class="visually-hidden">Подборка новостей</h2>
+
+  {# ===== loading: skeleton, пока лента загружается ===== #}
+  <div class="news-loading" data-news-loading aria-label="Загрузка новостей">
+    {% for i in "12345" %}
+      <div class="news-skeleton">
+        <div class="skeleton skeleton--title"></div>
+        <div class="skeleton skeleton--line"></div>
+        <div class="skeleton skeleton--line skeleton--short"></div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {# ===== error: сама страница ленты не загрузилась (сеть/сервер) ===== #}
+  <div class="state state--error" data-news-error hidden role="alert">
+    <p>Не удалось загрузить ленту.</p>
+    <p class="small">Проверьте соединение и попробуйте ещё раз.</p>
+    <button type="button" class="btn btn--ghost" data-news-retry>Повторить</button>
+  </div>
+
+  <div data-news-content></div>
+
+  <noscript>
+    <p class="muted">JavaScript отключён — <a href="{% url 'core:news_feed' %}">откройте ленту отдельной страницей</a>.</p>
+  </noscript>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'core/js/news.js' %}?v={{ STATIC_VERSION }}" defer></script>
+{% endblock %}

@@ -14,6 +14,8 @@
       <a href="{{ profile_url }}" {% if request.path == profile_url %}aria-current="page"{% endif %}>Профиль</a>
       {% url 'core:calendar' as calendar_url %}
       <a href="{{ calendar_url }}" {% if request.path == calendar_url %}aria-current="page"{% endif %}>Календарь</a>
+      {% url 'core:news' as news_url %}
+      <a href="{{ news_url }}" {% if request.path == news_url %}aria-current="page"{% endif %}>Новости</a>
       {% url 'core:fun' as fun_url %}
       <a href="{{ fun_url }}" {% if request.path == fun_url %}aria-current="page"{% endif %}>Развлечения</a>
     </nav>
@@ -29,5 +31,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

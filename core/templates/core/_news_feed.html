@@ -1,0 +1,72 @@
+{# Фрагмент ленты: подставляется в /news/ через fetch или рендерится внутри news_feed_page.html #}
+<div class="news-feed" data-state="{% if result.is_mock %}mock{% elif ranked %}ok{% else %}empty{% endif %}">
+
+  {% if result.is_mock %}
+    {# ===== error: источник недоступен → демо ===== #}
+    <div class="demo-banner" role="alert">
+      <strong>Демо-режим: источник новостей недоступен.</strong>
+      <span>{{ result.error }}</span>
+      <span>Ниже — <b>демонстрационные заголовки, а не реальные новости</b>. Они нужны только чтобы показать подборку.</span>
+    </div>
+  {% elif result.warning %}
+    <div class="alert alert--info" role="status">{{ result.warning }}</div>
+  {% endif %}
+
+  {# ===== Что повлияло на порядок ===== #}
+  <section class="news-why" aria-label="Как собрана подборка">
+    {% if profile.interest_labels %}
+      <p>
+        <b>Ваши интересы:</b>
+        {% for label in profile.interest_labels %}<span class="chip">{{ label }}</span>{% endfor %}
+        <a class="small" href="{% url 'core:profile' %}">изменить</a>
+      </p>
+      <p class="muted small">
+        Порядок: за каждое совпадение с интересом +{{ interest_score }} балла (по категории источника или
+        ключевым словам в заголовке и описании), остальные — 0 и идут ниже; при равных баллах — свежие выше.
+        Совпало: {{ matched_count }} из {{ ranked|length }}.
+      </p>
+    {% else %}
+      <p class="muted">
+        Интересы не выбраны — показана общая лента по времени.
+        <a href="{% url 'core:profile' %}">Выберите интересы</a>, чтобы подборка стала персональной.
+      </p>
+    {% endif %}
+  </section>
+
+  {% if ranked %}
+    <ol class="news-list">
+      {% for r in ranked %}
+        <li class="news-item{% if r.matched_topics %} news-item--matched{% endif %}{% if r.item.is_mock %} news-item--mock{% endif %}" data-news-id="{{ r.item.id }}">
+          <div class="news-item__main">
+            {% if r.item.is_mock %}
+              {# демо: без ссылки, чтобы не выдавать за реальную новость #}
+              <h3 class="news-item__title">{{ r.item.title }} <span class="mock-tag">демо</span></h3>
+            {% else %}
+              <h3 class="news-item__title">
+                <a href="{{ r.item.url }}" target="_blank" rel="noopener noreferrer">{{ r.item.title }}</a>
+              </h3>
+            {% endif %}
+            <p class="news-item__meta muted small">
+              <span class="news-item__source">{{ r.item.source }}</span>
+              {% if r.item.published_at %} · <time datetime="{{ r.item.published_at|date:'c' }}">{{ r.item.published_at|date:"j E, H:i" }}</time>{% endif %}
+              {% if not r.item.is_mock %} · <a href="{{ r.item.url }}" target="_blank" rel="noopener noreferrer">читать в источнике ↗</a>{% endif %}
+            </p>
+            {% if r.item.description %}<p class="news-item__desc">{{ r.item.description|truncatechars:220 }}</p>{% endif %}
+          </div>
+          <div class="news-why-item{% if r.matched_topics %} news-why-item--match{% endif %}">
+            <span class="news-why-item__label">Почему выбрано</span>
+            <span class="news-why-item__reason">{{ r.reason }}</span>
+            {% if r.evidence %}<span class="news-why-item__evidence muted small">{{ r.evidence|join:"; " }}</span>{% endif %}
+            <span class="news-why-item__score muted small">баллы: {{ r.score|floatformat:"-1" }}</span>
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    {# ===== empty ===== #}
+    <div class="state state--empty">
+      <p>Источник сейчас не вернул ни одной новости.</p>
+      <p class="muted">Попробуйте обновить страницу позже.</p>
+    </div>
+  {% endif %}
+</div>
