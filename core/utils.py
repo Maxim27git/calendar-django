@@ -5,11 +5,14 @@
 from __future__ import annotations
 
 import calendar as _calendar
+import hashlib
 from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+
+from .fun_content import AFFIRMATIONS, HOROSCOPE_AREAS, HOROSCOPE_MOODS, HOROSCOPE_TIPS
 
 MAX_AGE = 120
 
@@ -135,3 +138,36 @@ def current_streak(done_dates: set[date], schedule: list[int], end: date) -> int
                 break
         day -= timedelta(days=1)
     return streak
+
+
+# ---------------------------------------------------------------------------
+# Развлекательный контент (детерминированно от даты)
+# ---------------------------------------------------------------------------
+
+def stable_index(key: str, n: int) -> int:
+    """Индекс 0..n-1, стабильный между запусками и процессами.
+
+    Встроенный ``hash()`` для строк рандомизирован (PYTHONHASHSEED),
+    поэтому используется sha256.
+    """
+    digest = hashlib.sha256(key.encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") % n
+
+
+def stable_choice(items, key: str):
+    return items[stable_index(key, len(items))]
+
+
+def horoscope_for(day: date, sign_key: str) -> str:
+    """Гороскоп на день для знака: одинаков для одной пары (дата, знак)."""
+    base = f"{day.isoformat()}:{sign_key}"
+    return " ".join([
+        stable_choice(HOROSCOPE_MOODS, base + ":mood"),
+        stable_choice(HOROSCOPE_AREAS, base + ":area"),
+        stable_choice(HOROSCOPE_TIPS, base + ":tip"),
+    ])
+
+
+def affirmation_for(day: date) -> str:
+    """Установка дня: одна на дату для всех."""
+    return stable_choice(AFFIRMATIONS, f"{day.isoformat()}:affirmation")
