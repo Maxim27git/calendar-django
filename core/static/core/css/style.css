@@ -184,10 +184,76 @@ a { color: var(--primary); }
 .archive-list li span:nth-child(2) { flex: 1; color: var(--muted); }
 .archive-list__dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--habit); }
 
+/* ===== Развлечения ===== */
+.grid--fun { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.tile--fun .tile__head { align-items: flex-start; flex-wrap: wrap; }
+.fun-badge {
+  display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .01em;
+  background: #fff4e0; color: #8a5300; border: 1px solid #f5d9a8; border-radius: 999px; padding: .15rem .6rem;
+}
+.fun-sign { margin: 0 0 .4rem; font-weight: 600; }
+.fun-text { margin: 0; }
+.affirmation {
+  margin: 0; padding: .9rem 1rem; border-left: 4px solid var(--primary); background: #f5f7ff;
+  border-radius: 0 10px 10px 0; font-size: 1.15rem; font-style: italic;
+}
+.subhead { font-size: .9rem; margin: 1rem 0 .5rem; }
+
+/* Таро: переворот карты — чистый CSS, анимация только сразу после «Вытянуть» */
+.tarot { display: flex; gap: 1.25rem; align-items: flex-start; }
+.tarot__info { flex: 1; min-width: 0; }
+.tarot__info p { margin: 0 0 .5rem; }
+.tarot__title { font-weight: 700; font-size: 1.1rem; }
+.tarot-card { position: relative; width: 120px; aspect-ratio: 2 / 3; flex: none; perspective: 800px; }
+.tarot-card__face {
+  position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+  transition: transform .6s ease; box-shadow: var(--shadow);
+}
+.tarot-card__back {
+  background: repeating-linear-gradient(45deg, #3a3f8f 0 8px, #464ba3 8px 16px);
+  color: #f5d98a; font-size: 2rem; border: 3px solid #f5d98a;
+}
+.tarot-card__front { background: #fffaf0; border: 3px solid #d4a843; transform: rotateY(180deg); text-align: center; padding: .4rem; }
+.tarot-card.is-open .tarot-card__back { transform: rotateY(-180deg); }
+.tarot-card.is-open .tarot-card__front { transform: rotateY(0); }
+.tarot-card__number { font-size: .75rem; color: #8a6a1f; font-weight: 700; }
+.tarot-card__symbol { font-size: 2.4rem; line-height: 1; }
+.tarot-card__name { font-size: .8rem; font-weight: 600; }
+.tarot-card--reveal .tarot-card__back { animation: tarot-back .8s ease both; }
+.tarot-card--reveal .tarot-card__front { animation: tarot-front .8s ease both; }
+@keyframes tarot-back { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes tarot-front { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+
+/* Кубик */
+.dice { display: flex; gap: 1.25rem; align-items: center; }
+.dice__face {
+  width: 88px; height: 88px; flex: none; display: flex; align-items: center; justify-content: center;
+  font-size: 5rem; line-height: 1; color: var(--text); border-radius: 14px; background: var(--bg);
+}
+.dice__face--empty { font-size: 2.5rem; color: var(--muted); border: 2px dashed var(--border); }
+.dice__face--rolling { animation: dice-roll .6s cubic-bezier(.2, .8, .3, 1.2) both; }
+@keyframes dice-roll {
+  0% { transform: rotate(-200deg) scale(.6); opacity: .2; }
+  70% { transform: rotate(15deg) scale(1.05); opacity: 1; }
+  100% { transform: rotate(0) scale(1); }
+}
+.dice__info p { margin: 0 0 .5rem; }
+.dice__value { font-size: 1.1rem; }
+.dice-history { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.dice-history li { background: var(--bg); border-radius: 8px; padding: .2rem .55rem; font-size: .9rem; }
+.dice-history li:first-child { outline: 2px solid var(--primary); }
+.dice-history li span[aria-hidden] { font-size: 1.25rem; vertical-align: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card__face, .tarot-card--reveal .tarot-card__back, .tarot-card--reveal .tarot-card__front,
+  .dice__face--rolling { animation: none; transition: none; }
+}
+
 /* ===== Узкий экран ===== */
 @media (max-width: 720px) {
   .container { padding: 1rem; }
-  .grid--profile, .grid--calendar { grid-template-columns: 1fr; }
+  .grid--profile, .grid--calendar, .grid--fun { grid-template-columns: 1fr; }
   .grid--calendar .tile--habits { grid-row: auto; }
   .page-head { flex-direction: column; align-items: flex-start; }
   .topbar { padding: .6rem 1rem; }
