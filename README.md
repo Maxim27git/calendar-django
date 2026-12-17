@@ -97,3 +97,11 @@ cp .env.example .env
 - успешные ответы кешируются на **15 минут** (`NEWS_CACHE_SECONDS`), ошибки — на 1 минуту (чтобы не ждать таймаут при каждом открытии);
 - одно открытие с холодным кешем — до 4 запросов (общая лента + 3 категории). Если упираетесь в лимит (ответ 429 → демо-режим с причиной «Исчерпан лимит»), увеличьте `NEWS_CACHE_SECONDS` или выберите меньше интересов;
 - кеш — `LocMemCache` в памяти процесса, сбрасывается при перезапуске сервера.
+## Скриншоты
+
+- Широкий режим:  [calendar](docs/screenshots/calendar-wide.png), [news](docs/screenshots/news-wide.png), [profile](docs/screenshots/profile-wide.png), [fun](docs/screenshots/fun-wide.png)
+- Узкий режим:  [calendar](docs/screenshots/calendar-narrow.png), [news](docs/screenshots/news-narrow.png), [profile](docs/screenshots/profile-narrow.png), [fun](docs/screenshots/fun-narrow.png)
+
+## Что не реализовано
+
+- Этап 5 (адаптация подборки по Feedback: лайки/дизлайки, веса тем, сброс адаптации) — не выполнялся. `rank_news(items, profile, weights=None)` имеет сигнатуру под будущие веса, но `weights` сейчас всегда `None`.
